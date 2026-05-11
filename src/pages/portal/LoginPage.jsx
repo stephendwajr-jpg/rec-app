@@ -1,27 +1,30 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Heart } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 export default function LoginPage() {
+  const { login } = useAuth();
   const [form, setForm] = useState({ email: '', password: '' });
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError('');
-    await new Promise(r => setTimeout(r, 800));
-    if (form.email === 'admin@rec.com') {
-      navigate('/portal/admin');
-    } else {
-      navigate('/portal/dashboard');
+    try {
+      const user = await login(form.email, form.password);
+      navigate(user.role === 'admin' ? '/portal/admin' : '/portal/dashboard', { replace: true });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
@@ -49,13 +52,13 @@ export default function LoginPage() {
             <label>Password</label>
             <div className="pw-field">
               <input required type={showPw ? 'text' : 'password'} value={form.password} onChange={set('password')} placeholder="••••••••" autoComplete="current-password" />
-              <button type="button" onClick={() => setShowPw(!showPw)}>{showPw ? <EyeOff size={16} /> : <Eye size={16} />}</button>
+              <button type="button" onClick={() => setShowPw(!showPw)}>
+                {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
             </div>
           </div>
           <div className="form-row-meta">
-            <label className="remember-label">
-              <input type="checkbox" /> Remember me
-            </label>
+            <label className="remember-label"><input type="checkbox" /> Remember me</label>
             <a href="#" className="forgot-link">Forgot password?</a>
           </div>
           <button type="submit" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', marginTop: 8 }} disabled={loading}>
@@ -70,40 +73,20 @@ export default function LoginPage() {
         </button>
 
         <p className="auth-footer">
-          New to REC? <Link to="/contact">Request Care</Link> · For admin access <Link to="/portal/admin">click here</Link>
+          New to REC? <Link to="/contact">Request Care</Link>
         </p>
 
         <div className="demo-hint">
-          <strong>Demo:</strong> Use any email + password to log in as a client.<br />
-          Use <code>admin@rec.com</code> to log in as admin.
+          <strong>Demo:</strong> Any email + password → client portal.<br />
+          Use <code>admin@rec.com</code> → admin portal.
         </div>
       </div>
 
       <style>{`
-        .auth-page {
-          min-height: 100vh;
-          background: linear-gradient(135deg, var(--charcoal) 0%, var(--charcoal) 100%);
-          display: flex; align-items: center; justify-content: center;
-          padding: 32px 16px;
-        }
-        .auth-card {
-          background: var(--white);
-          border-radius: var(--radius-lg);
-          padding: 40px 36px;
-          width: 100%; max-width: 420px;
-          box-shadow: var(--shadow-lg);
-        }
-        .auth-logo {
-          display: flex; align-items: center; gap: 10px;
-          margin-bottom: 28px;
-        }
-        .auth-logo .logo-mark {
-          width: 40px; height: 40px;
-          background: var(--charcoal); color: var(--sage-light);
-          border-radius: 8px;
-          display: flex; align-items: center; justify-content: center;
-          font-weight: 700; font-size: 0.85rem; font-family: var(--font-sans);
-        }
+        .auth-page { min-height: 100vh; background: var(--charcoal); display: flex; align-items: center; justify-content: center; padding: 32px 16px; }
+        .auth-card { background: var(--white); border-radius: var(--radius-lg); padding: 40px 36px; width: 100%; max-width: 420px; box-shadow: var(--shadow-lg); }
+        .auth-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
+        .auth-logo .logo-mark { width: 40px; height: 40px; background: var(--charcoal); color: var(--sage-light); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; font-family: var(--font-sans); }
         .auth-logo .logo-text { display: flex; flex-direction: column; line-height: 1.1; }
         .auth-logo .logo-text span { font-family: var(--font-serif); font-size: 0.95rem; color: var(--charcoal); }
         .auth-logo .logo-sub { font-size: 0.7rem; color: var(--sage-light); font-family: var(--font-sans); font-weight: 600; letter-spacing: 0.05em; }
@@ -111,30 +94,19 @@ export default function LoginPage() {
         .auth-card > p { font-size: 0.9rem; color: var(--gray-500); margin-bottom: 24px; }
         .pw-field { position: relative; }
         .pw-field input { padding-right: 44px; }
-        .pw-field button {
-          position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
-          color: var(--gray-400); background: none; border: none; cursor: pointer;
-          display: flex; align-items: center;
-        }
+        .pw-field button { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--gray-400); background: none; border: none; cursor: pointer; display: flex; align-items: center; }
         .form-row-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
         .remember-label { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--gray-600); cursor: pointer; font-weight: 400; }
         .remember-label input { accent-color: var(--charcoal); }
         .forgot-link { font-size: 0.85rem; color: var(--charcoal); font-weight: 500; }
         .auth-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; color: var(--gray-300); font-size: 0.82rem; }
         .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--gray-200); }
-        .btn-google {
-          width: 100%; padding: 11px;
-          display: flex; align-items: center; justify-content: center; gap: 10px;
-          border: 1.5px solid var(--gray-200); border-radius: var(--radius);
-          font-size: 0.92rem; font-weight: 500; color: var(--gray-700);
-          background: var(--white); cursor: pointer; font-family: var(--font-sans);
-          transition: all 0.2s;
-        }
+        .btn-google { width: 100%; padding: 11px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1.5px solid var(--gray-200); border-radius: var(--radius); font-size: 0.92rem; font-weight: 500; color: var(--gray-700); background: var(--white); cursor: pointer; font-family: var(--font-sans); transition: all 0.2s; }
         .btn-google:hover { border-color: var(--gray-300); background: var(--gray-50); }
         .auth-footer { text-align: center; margin-top: 20px; font-size: 0.85rem; color: var(--gray-500); }
         .auth-footer a { color: var(--charcoal); font-weight: 600; }
         .alert-error { background: #fee2e2; color: var(--red); border-radius: var(--radius); padding: 12px 16px; font-size: 0.88rem; margin-bottom: 16px; }
-        .demo-hint { margin-top: 20px; background: var(--sage-muted); border-radius: var(--radius); padding: 12px 14px; font-size: 0.8rem; color: var(--gray-600); border: 1px solid #f0e0a0; }
+        .demo-hint { margin-top: 20px; background: var(--sage-muted); border-radius: var(--radius); padding: 12px 14px; font-size: 0.8rem; color: var(--gray-600); border: 1px solid #d0e8e0; }
         .demo-hint code { background: rgba(0,0,0,0.06); padding: 1px 6px; border-radius: 4px; font-family: monospace; }
       `}</style>
     </div>

@@ -1,4 +1,7 @@
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import { DataProvider } from './context/DataContext';
+import ProtectedRoute from './components/portal/ProtectedRoute';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import InstallPrompt from './components/ui/InstallPrompt';
@@ -16,9 +19,7 @@ function Layout({ children }) {
   return (
     <>
       {!isPortal && <Navbar />}
-      <main style={{ flex: 1 }}>
-        {children}
-      </main>
+      <main style={{ flex: 1 }}>{children}</main>
       {!isPortal && <Footer />}
     </>
   );
@@ -26,19 +27,27 @@ function Layout({ children }) {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Layout>
-        <InstallPrompt />
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/services" element={<ServicesPage />} />
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="/contact" element={<ContactPage />} />
-          <Route path="/portal/login" element={<LoginPage />} />
-          <Route path="/portal/dashboard" element={<ClientDashboard />} />
-          <Route path="/portal/admin" element={<AdminDashboard />} />
-        </Routes>
-      </Layout>
-    </BrowserRouter>
+    <AuthProvider>
+      <DataProvider>
+        <BrowserRouter>
+          <Layout>
+            <InstallPrompt />
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/services" element={<ServicesPage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/contact" element={<ContactPage />} />
+              <Route path="/portal/login" element={<LoginPage />} />
+              <Route path="/portal/dashboard" element={
+                <ProtectedRoute role="client"><ClientDashboard /></ProtectedRoute>
+              } />
+              <Route path="/portal/admin" element={
+                <ProtectedRoute role="admin"><AdminDashboard /></ProtectedRoute>
+              } />
+            </Routes>
+          </Layout>
+        </BrowserRouter>
+      </DataProvider>
+    </AuthProvider>
   );
 }
